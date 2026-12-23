@@ -1,5 +1,7 @@
 const express = require("express");
 const jwt = require("jsonwebtoken");
+const bcrypt = require("bcrypt");
+
 const app = express();
 
 // import auth mdlw
@@ -17,7 +19,6 @@ app.post("/signup", async (req, res) => {
 
   const userExists = await userModel.findOne({
     userName: userName,
-    password: password,
   });
 
   if (userExists) {
@@ -28,9 +29,12 @@ app.post("/signup", async (req, res) => {
     return;
   }
 
+  // before saving in db, hash the password
+  const hashedPassword = await bcrypt.hash(password, 10);
+
   const newUser = await userModel.create({
     userName: userName,
-    password: password,
+    password: hashedPassword,
   });
 
   res.status(201).json({
@@ -49,14 +53,24 @@ app.post("/signin", async (req, res) => {
 
   const userExists = await userModel.findOne({
     userName: userName,
-    password: password,
   });
 
   if (!userExists) {
     res.status(403).json({
-      message: "invalid credentials",
+      message: "user doesn't exist",
     });
 
+    return;
+  }
+
+  const storedHashedPassword = userExists.password;
+  // before token gen check password
+  const isPasswordValid = await bcrypt.compare(password, storedHashedPassword);
+
+  if (!isPasswordValid) {
+    res.status(403).json({
+      message: "incorrect credentials (wrong password)",
+    });
     return;
   }
 

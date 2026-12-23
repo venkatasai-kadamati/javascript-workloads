@@ -1,2 +1,3 @@
 allowBuilds:
-  node-base64: set this to true or false
+  bcrypt: true
+  node-base64: false
